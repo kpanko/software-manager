@@ -133,7 +133,7 @@ out elsewhere. First check `git -C WORKTREE status --porcelain`:
   branch before removing the worktree, so a later round can resume:
   ```
   git -C WORKTREE add -A \
-    && git -C WORKTREE commit -m "wip: blocked (#N)" \
+    && { git -C WORKTREE diff --cached --quiet || git -C WORKTREE commit -m "wip: blocked (#N)"; } \
     && git -C WORKTREE push -u origin HEAD \
     && git worktree remove --force WORKTREE
   ```

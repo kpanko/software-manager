@@ -33,7 +33,7 @@ goes, so this is mostly about loose ends.
      can resume from the branch:
      ```
      git -C PATH add -A \
-       && git -C PATH commit -m "wip: interrupted (#N)" \
+       && { git -C PATH diff --cached --quiet || git -C PATH commit -m "wip: interrupted (#N)"; } \
        && git -C PATH push -u origin HEAD \
        && git worktree remove --force PATH
      ```
@@ -43,7 +43,9 @@ goes, so this is mostly about loose ends.
      Progress as unfinished.
 
      If the commit or push fails, the chain stops and the worktree is
-     kept, which is what you want: nothing is lost. Record its path in
+     kept, which is what you want: nothing is lost. The same chain is
+     safe to run again later: it skips the commit when there's nothing
+     left to commit and just retries the push. Record its path in
      STATUS.md In Progress ("uncommitted work kept in worktree PATH")
      and tell the user. The next /start-session retries the save before
      resuming that issue.
