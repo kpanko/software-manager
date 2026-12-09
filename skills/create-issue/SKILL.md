@@ -36,7 +36,10 @@ Use this when you want to capture an idea or task without implementing it immedi
 3. Show the draft to the user. Ask: "Does this look right?"
    Revise until approved.
 
-4. Read GITHUB.md for the repo. If not configured, ask the user for owner/repo.
+4. Read GITHUB.md for the repo. If it isn't configured (local mode), add
+   the task under "Unscheduled" in MILESTONES.md instead, with its body
+   indented under it, then stop: tell the user it will be considered
+   when /add-milestone plans the next milestone.
 
 5. Check which GitHub milestones exist (use only `gh api`; `gh issue`
    isn't available in cloud sessions):

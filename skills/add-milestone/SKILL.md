@@ -14,10 +14,11 @@ source code yourself.
 ## 1. Gather context
 
 Read VISION.md and MILESTONES.md. GitHub mode is on if GITHUB.md has a
-repo. In GitHub mode, list the backlog (use only `gh api` here; `gh
-issue` and friends aren't available in cloud sessions):
+repo. In GitHub mode, list the backlog issues not yet in any milestone
+(use only `gh api` here; `gh issue` and friends aren't available in
+cloud sessions):
 ```
-gh api "repos/OWNER/REPO/issues?state=open&labels=backlog&per_page=100" \
+gh api "repos/OWNER/REPO/issues?state=open&labels=backlog&milestone=none&per_page=100" \
   --jq '.[] | select(.pull_request | not) | "#\(.number) \(.title)"'
 ```
 
@@ -40,15 +41,18 @@ Dispatch the `planner` with:
 - The names and goals of done milestones (one line each)
 - The user's feedback or goal, in their words
 - The roadmap one-liner for this milestone, if there is one
-- The backlog list (number and title)
+- The backlog list (GitHub mode: number and title; local mode: the
+  "Unscheduled" section of MILESTONES.md)
 
 Show the user the proposal compactly: goal, then each issue as title,
 one line and dependencies, then backlog items pulled in, suggested
 VISION.md changes, and open questions. Offer the full issue bodies if
 they want them.
 
-To revise, send the user's comments back to the same planner (continue
-it rather than starting over). Repeat until the user approves.
+To revise, send the user's comments back to the same planner if the
+session lets you continue a finished agent. If not, dispatch a new
+planner with the same inputs plus its previous proposal and the user's
+comments. Repeat until the user approves.
 
 ## 4. Write it down
 
@@ -65,7 +69,9 @@ it rather than starting over). Repeat until the user approves.
    gh api -X PATCH repos/OWNER/REPO/milestones/$NUM -f title="NEW TITLE"
    ```
 3. Local mode: put each issue's body under its task in MILESTONES.md
-   (implementers will get the text from there), and you're done.
+   (implementers will get the text from there), and move any
+   "Unscheduled" items the planner pulled in under this milestone. Then
+   skip to step 6.
 
 ## 5. Create GitHub milestone and issues
 

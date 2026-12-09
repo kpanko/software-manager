@@ -25,10 +25,18 @@ earlier work: everything you need is in your prompt, the issue and the code.
 ## Steps
 
 1. **Set up the branch.** You run in your own git worktree. Run `pwd` and
-   remember the path. If your prompt names an existing branch (a fix
-   round), check it out: `git fetch origin BRANCH` (GitHub mode) then
-   `git checkout BRANCH`. Otherwise create `issue-N-short-slug` (or
-   `task-short-slug` without an issue number) from the base branch.
+   remember the path.
+   - New work: create `issue-N-short-slug` (or `task-short-slug` without
+     an issue number) from the base branch.
+   - Existing branch (a fix round), GitHub mode: fetch it with an
+     explicit refspec (plain `git fetch origin BRANCH` doesn't update
+     `origin/BRANCH` in shallow or single-branch clones), then check it
+     out:
+     ```
+     git fetch origin "+refs/heads/BRANCH:refs/remotes/origin/BRANCH"
+     git checkout -B BRANCH origin/BRANCH
+     ```
+   - Existing branch, local mode: `git checkout BRANCH`.
 
 2. **Understand the task.** In GitHub mode, read the issue:
    `gh api repos/OWNER/REPO/issues/N --jq '.title, .body'`.
@@ -67,9 +75,24 @@ earlier work: everything you need is in your prompt, the issue and the code.
    ```
    In a fix round, push to the existing branch; the PR updates itself.
 
-7. **Fix rounds.** If your prompt includes review findings or a merge
-   conflict, address each finding (or merge the base branch in and
-   resolve the conflicts), re-run the tests, commit and push.
+7. **Fix rounds.** Your prompt says what to fix:
+   - **Review findings:** address each one.
+   - **Failing CI checks:** find out why. For GitHub Actions the
+     check-run id is the job id, so the log is at
+     `gh api repos/OWNER/REPO/actions/jobs/ID/logs | tail -200`. For
+     other checks, `gh api repos/OWNER/REPO/check-runs/ID --jq
+     '.output.title, .output.summary, .output.text'` shows the summary.
+     Reproduce locally if you can.
+   - **Tests fail after merging into BASE / merge conflict:** merge the
+     base branch into yours (`git fetch origin
+     "+refs/heads/BASE:refs/remotes/origin/BASE"` and `git merge
+     origin/BASE` in GitHub mode, `git merge BASE` in local mode),
+     resolve conflicts, and make the tests pass.
+   - **Finish the work:** an earlier implementer stopped part way. Read
+     the issue and what's on the branch, then complete it, including
+     opening the PR if there is none yet.
+
+   Then re-run the tests, commit and push.
 
 ## Report
 

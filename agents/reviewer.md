@@ -14,8 +14,15 @@ Do not edit files; report what must change.
 ## Steps
 
 1. **Get the change** in your own worktree:
-   - GitHub mode: `git fetch origin BRANCH BASE` then
-     `git checkout --detach origin/BRANCH`. Read the issue with
+   - GitHub mode: fetch with explicit refspecs (plain `git fetch origin
+     BRANCH` doesn't update `origin/BRANCH` in shallow or single-branch
+     clones), then check out:
+     ```
+     git fetch origin "+refs/heads/BRANCH:refs/remotes/origin/BRANCH" \
+       "+refs/heads/BASE:refs/remotes/origin/BASE"
+     git checkout --detach origin/BRANCH
+     ```
+     Read the issue with
      `gh api repos/OWNER/REPO/issues/N --jq '.title, .body'`
      (use only `gh api`; `gh issue` and `gh pr` aren't available in
      cloud sessions).

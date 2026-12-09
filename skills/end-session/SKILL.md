@@ -11,8 +11,10 @@ goes, so this is mostly about loose ends.
    one running unmentioned.
 
 2. **Unfinished issues.** For each issue that was started but not merged:
-   - Work is on a branch or open PR → leave it; the next /start-session
-     will pick it up from review. GitHub mode: keep the `in-progress`
+   - Work is on a branch or open PR → leave it, and list it under In
+     Progress in STATUS.md with its branch and state (awaiting review,
+     or unfinished), so the next /start-session resumes it. GitHub
+     mode: also keep the `in-progress`
      label and add a short comment on where it stands:
      `gh api repos/OWNER/REPO/issues/N/comments -F body=@/path/to/comment.md`
    - Abandoned or deferred → GitHub mode: swap `in-progress` for
@@ -22,9 +24,19 @@ goes, so this is mostly about loose ends.
      gh api repos/OWNER/REPO/issues/N/labels -f "labels[]=backlog"
      ```
 
-3. **Worktrees.** Run `git worktree list` and remove any agent worktrees
-   left behind (`git worktree remove --force PATH`), then
-   `git worktree prune`. Their commits stay on their branches.
+3. **Worktrees and branches.** Run `git worktree list`. For each agent
+   worktree left behind, check `git -C PATH status --porcelain` first:
+   - Clean → `git worktree remove PATH`. Its commits stay on its branch.
+   - Uncommitted changes (an agent was interrupted) → tell the user and
+     ask whether to discard them (`git worktree remove --force PATH`) or
+     keep the worktree for the next session. Don't discard silently.
+
+   Then `git worktree prune`, and delete local branches already merged
+   into the base branch (agent worktrees leave some behind);
+   `git branch -d` refuses anything unmerged, so this is safe:
+   ```
+   git branch --merged BASE --format='%(refname:short)' | grep -vx BASE | xargs -r git branch -d
+   ```
 
 4. **STATUS.md.** Bring it up to date: In Progress, Recently Completed
    (trim old ones), Next Up from MILESTONES.md, Blockers / Open
