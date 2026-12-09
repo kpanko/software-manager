@@ -1,21 +1,13 @@
 # Milestones
 
-<!-- Milestones are major phases of the project. Each should be independently
-     shippable or testable. Order them by dependency. -->
-
-## M0: Foundation — `planned`
-**Goal:** <!-- What does "done" look like for this milestone? -->
-
-**Acceptance criteria:**
-- [ ]
-
-**Tasks:**
-- [ ]
-
----
+<!-- Only the current milestone is planned in detail. Later milestones stay
+     as one-line ideas until /add-milestone plans them, because what's
+     needed changes as the project goes.
+     Status values: planned | in-progress | done
+     Only the coordinator (main session) edits this file. -->
 
 ## M1: [Name] — `planned`
-**Goal:**
+**Goal:** <!-- What the user can try when this is done. -->
 
 **Acceptance criteria:**
 - [ ]
@@ -25,4 +17,11 @@
 
 ---
 
-<!-- Add more milestones as needed. Status values: planned | in-progress | done -->
+## M2: [Name] — `planned`
+**Idea:** <!-- One sentence. Planned in detail when it's next. -->
+
+---
+
+## Unscheduled
+<!-- Work found along the way that isn't in a milestone yet (local mode;
+     with GitHub, these are backlog issues instead). -->

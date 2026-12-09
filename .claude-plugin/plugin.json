@@ -1,6 +1,8 @@
 {
   "name": "software-manager",
-  "version": "0.1.0",
-  "description": "Session-based project management workflow for Claude Code.",
-  "author": { "name": "Kevin Panko" }
+  "version": "0.2.0",
+  "description": "Coordinator-and-agents project management workflow for Claude Code.",
+  "author": {
+    "name": "Kevin Panko"
+  }
 }

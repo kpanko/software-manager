@@ -1,76 +1,41 @@
 ---
 name: end-session
-description: Wrap up the current working session, save state, and commit and push session work.
+description: Wrap up the session - settle in-flight work, clean up worktrees, make sure the state files are current, and commit them.
 ---
 
-Wrap up the current working session and save state.
+Wrap up the session. The coordinator keeps the state files current as it
+goes, so this is mostly about loose ends.
 
-1. Review the conversation history to identify what was accomplished.
-2. Only ask the user a question if something specific is genuinely
-   ambiguous after reviewing the conversation (e.g., it's unclear
-   whether a half-finished change should be kept or reverted). Do not
-   ask a generic "anything to add?" prompt.
-3. Update STATUS.md:
-   - Move completed items into "Recently Completed" (trim old ones if
-     the list gets long).
-   - Update "In Progress" to reflect current state.
-   - Update "Next Up" with the logical next actions, drawn from
-     MILESTONES.md.
-   - Record any new blockers or open questions.
-   - Update "Key Context" with anything non-obvious that future sessions
-     need to know. Remove stale context.
-   - Set "Last updated" to today's date.
-4. For each task completed this session, check it off in MILESTONES.md:
-   change `- [ ]` to `- [x]`. Then check whether all tasks in the
-   milestone are now checked off. If yes:
-   - Update the milestone status in MILESTONES.md to `done`.
-   - Set the next milestone to `in-progress`.
-   - [GitHub only] Close the GitHub milestone:
-     ```
-     MILESTONE_NUM=$(gh api repos/OWNER/REPO/milestones \
-       --jq '.[] | select(.title == "MILESTONE TITLE") | .number')
-     gh api repos/OWNER/REPO/milestones/$MILESTONE_NUM \
-       --method PATCH -f state=closed
-     ```
-5. If a significant architectural decision was made, append it to
-   DECISIONS.md.
-6. [GitHub only] Read GITHUB.md for repo and project_number, then reconcile
-   GitHub state with what actually happened this session:
-   - For each issue that was fully implemented and has an open PR:
-     - Ensure labels are `ready-for-pr` (remove `in-progress`):
-       ```
-       gh issue edit NUMBER --repo OWNER/REPO \
-         --remove-label "in-progress" --add-label "ready-for-pr"
-       ```
-   - For each issue still being worked on, ensure it has `in-progress`
-     and not `backlog`:
-       ```
-       gh issue edit NUMBER --repo OWNER/REPO \
-         --remove-label "backlog" --add-label "in-progress"
-       ```
-   - For each issue that was abandoned or deferred back to backlog:
-       ```
-       gh issue edit NUMBER --repo OWNER/REPO \
-         --remove-label "in-progress" --add-label "backlog"
-       ```
-   - For each issue that was worked but has no PR yet, leave a comment
-     summarizing what was done and what remains:
-       ```
-       gh issue comment NUMBER --repo OWNER/REPO --body "SUMMARY"
-       ```
-   - List any open PRs so the user knows what needs review:
-       ```
-       gh pr list --repo OWNER/REPO --state open
-       ```
-7. Commit and push all uncommitted work:
-   - Run `git status` to see what's modified or untracked.
-   - Stage everything that was changed this session (source code, docs,
-     config — anything that should be committed).
-   - Do not stage secrets, build artifacts, or files the .gitignore
-     would exclude.
-   - Write a commit message summarizing what was done this session.
-     If multiple issues were worked, mention them: `work: foo (#N), bar (#M)`
-   - Push to the current branch.
-   - If there is nothing to commit, skip this step.
+1. **In-flight agents.** If an implementer or reviewer is still running,
+   tell the user and ask whether to wait for it or stop it. Don't leave
+   one running unmentioned.
 
-8. Confirm to the user what was saved and show any open PRs.
+2. **Unfinished issues.** For each issue that was started but not merged:
+   - Work is on a branch or open PR → leave it; the next /start-session
+     will pick it up from review. GitHub mode: keep the `in-progress`
+     label and add a short comment on where it stands.
+   - Abandoned or deferred → GitHub mode:
+     `gh issue edit N --repo OWNER/REPO --remove-label in-progress --add-label backlog`
+
+3. **Worktrees.** Run `git worktree list` and remove any agent worktrees
+   left behind (`git worktree remove --force PATH`), then
+   `git worktree prune`. Their commits stay on their branches.
+
+4. **STATUS.md.** Bring it up to date: In Progress, Recently Completed
+   (trim old ones), Next Up from MILESTONES.md, Blockers / Open
+   Questions, and Key Context (anything non-obvious the next session
+   needs; remove stale context). Set "Last updated" to today.
+
+5. **Check the other files.** Make sure merged tasks are checked off in
+   MILESTONES.md and decisions from this session are in DECISIONS.md.
+   If a milestone finished, it should already be closed; if not, close
+   it as the coordinator's checkpoint does.
+
+6. **Commit.** On the base branch, stage only the state files that
+   changed (VISION.md, MILESTONES.md, STATUS.md, DECISIONS.md), commit
+   as `chore: end of session`, and push in GitHub mode. Skip if nothing
+   changed. If other uncommitted files are lying around, ask the user
+   instead of committing them; agent work belongs on its own branch.
+
+7. **Report** in a few lines: what got merged, what is in flight or
+   blocked, and what's next.

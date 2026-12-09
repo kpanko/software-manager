@@ -1,36 +1,37 @@
 # Project Management
 
-This project uses a structured session workflow. These files maintain state:
+This project uses a coordinator-and-agents workflow. These files hold
+its state:
 
 | File | Purpose | Stability |
 |------|---------|-----------|
-| `VISION.md` | Goals, non-goals, architecture, core principles | Rarely changes |
-| `MILESTONES.md` | Major phases, tasks, acceptance criteria | Changes per phase |
+| `VISION.md` | Goals, non-goals, architecture, how to run | Changes as you learn |
+| `MILESTONES.md` | Current milestone in detail, later ones as ideas | Changes per milestone |
 | `STATUS.md` | In-progress work, next steps, blockers | Changes per session |
 | `DECISIONS.md` | Architectural decision log | Append-only |
 | `GITHUB.md` | Repo and project board config (optional) | Set once |
 
-## Starting a Session
+## Roles
 
-Run `/start-session` to orient yourself — it reads the project docs,
-shows what's in progress, and walks you through the work loop.
-It is optional. If you know what you want to work on, just start.
+- **Coordinator** (the main session, via `/start-session`): picks work,
+  dispatches agents, merges what passes review, and is the **only** one
+  that edits the files above.
+- **Agents** (`implementer`, `reviewer`, `planner`): each does one small
+  job and reports back. Agents must **not** edit VISION.md,
+  MILESTONES.md, STATUS.md, DECISIONS.md or GITHUB.md; they report
+  decisions, found work and blockers to the coordinator instead.
 
-## Ending a Session
+## Sessions
 
-Run `/end-session` to save state. Skip it only if nothing changed.
+- `/start-session` — orient, then work through the current milestone.
+- `/end-session` — tidy up and save state. Skip it only if nothing changed.
+- `/add-milestone` — plan the next milestone from what you've learned.
+- `/create-issue` — file a task to the backlog without doing it now.
 
-## During a Session
-
-- When a task is completed, check it off in MILESTONES.md immediately.
-- When a significant design decision is made, add it to DECISIONS.md.
-- When you hit a blocker, add it to STATUS.md under Blockers.
-- Do not modify VISION.md without explicitly discussing it with the user.
+Do not modify VISION.md without discussing it with the user.
 
 ## GitHub Integration (optional)
 
-If `GITHUB.md` is configured:
-- Run `/setup-github` once to create labels and a project board.
-- `/kickoff` will automatically create GitHub issues for every planned task,
-  track them through implementation, and open PRs that close them.
-- Run `/create-issue` to file a task to the backlog without implementing it.
+If `GITHUB.md` is configured (run `/setup-github` once), tasks are
+GitHub issues, each implemented on its own branch and PR, reviewed by
+an agent and merged automatically when tests pass.

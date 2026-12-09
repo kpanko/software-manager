@@ -61,5 +61,6 @@ Use this when you want to capture an idea or task without implementing it immedi
    Read OWNER, REPO, and PROJECT_NUMBER from GITHUB.md. If GITHUB.md has
    no project_number, skip the second command.
 
-7. Output the issue URL. Tell the user they can pick it up later with /kickoff
-   or implement it now by referencing the issue number.
+7. Output the issue URL. Issues without a milestone wait in the backlog;
+   /add-milestone pulls them into a milestone when they fit, or the user
+   can ask the coordinator (/start-session) to do it next.
