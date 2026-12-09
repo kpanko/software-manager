@@ -28,7 +28,9 @@ its state:
 - `/add-milestone` — plan the next milestone from what you've learned.
 - `/create-issue` — file a task to the backlog without doing it now.
 
-Do not modify VISION.md without discussing it with the user.
+Do not modify VISION.md without discussing it with the user, except
+its "How to Run" section, which the coordinator keeps current from what
+implementers report.
 
 ## GitHub Integration (optional)
 

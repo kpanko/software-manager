@@ -27,15 +27,27 @@ goes, so this is mostly about loose ends.
 3. **Worktrees and branches.** Run `git worktree list`. For each agent
    worktree left behind, check `git -C PATH status --porcelain` first:
    - Clean → `git worktree remove PATH`. Its commits stay on its branch.
-   - Uncommitted changes (an agent was interrupted) → tell the user and
-     ask whether to discard them (`git worktree remove --force PATH`) or
-     keep the worktree for the next session. Don't discard silently.
+   - Uncommitted changes (an agent was interrupted) → don't discard
+     them. Commit them to that worktree's branch as work in progress,
+     push in GitHub mode, then remove the worktree, so the next session
+     can resume from the branch:
+     ```
+     git -C PATH add -A && git -C PATH commit -m "wip: interrupted (#N)"
+     git -C PATH push -u origin HEAD   # GitHub mode
+     git worktree remove --force PATH
+     ```
+     If it isn't on an issue branch yet, `git -C PATH checkout -b
+     issue-N-wip` first. Never commit this to the base branch. List the
+     branch in STATUS.md In Progress as unfinished.
 
-   Then `git worktree prune`, and delete local branches already merged
-   into the base branch (agent worktrees leave some behind);
-   `git branch -d` refuses anything unmerged, so this is safe:
+   Then `git worktree prune`, and delete agent branches (`issue-*`,
+   `task-*`, and `worktree-*` ones Claude Code made for agent
+   worktrees) that are already merged into the base branch. Leave every
+   other branch alone; it may be yours. `git branch -d` refuses anything
+   unmerged:
    ```
-   git branch --merged BASE --format='%(refname:short)' | grep -vx BASE | xargs -r git branch -d
+   git branch --merged BASE --format='%(refname:short)' \
+     | grep -E '^(issue-|task-|worktree-)' | xargs -r git branch -d
    ```
 
 4. **STATUS.md.** Bring it up to date: In Progress, Recently Completed

@@ -48,7 +48,9 @@ earlier work: everything you need is in your prompt, the issue and the code.
 4. **Test.** Add or update automated tests that exercise each acceptance
    criterion, unless the project has no test setup and adding one is out
    of scope (say so in the report). Run the test command from "How to
-   Run" in your prompt. If there is no test suite, at least run the app
+   Run" in your prompt. If that is missing or TBD, work out the commands
+   (or set them up if your issue says to) and report them under HOW TO
+   RUN. If there is no test suite, at least run the app
    and check it starts without errors. Actually run the commands; never
    assume. Fix failures before going on. Never skip, disable or delete a
    test to get green.
@@ -107,6 +109,8 @@ TESTS: command run, and pass/fail counts
 SUMMARY: 2-3 lines on what changed
 DECISIONS: one line each, or "none"
 FOUND WORK: one line each, or "none"
+HOW TO RUN: install/run/test commands if you set them up or changed
+  them, or "unchanged"
 BLOCKER: what you need and from whom (only if blocked)
 ```
 

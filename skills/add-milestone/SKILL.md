@@ -62,11 +62,13 @@ comments. Repeat until the user approves.
    existing roadmap entry) with goal, acceptance criteria and a task
    list without issue numbers yet. Add any LATER ideas as one-line
    roadmap entries. If inserting it before existing milestones, renumber
-   the ones after it, and rename their GitHub milestones:
+   the ones after it. In GitHub mode only, also rename the ones that
+   exist on GitHub (roadmap one-liners usually don't; skip a rename when
+   the lookup returns nothing):
    ```
    NUM=$(gh api "repos/OWNER/REPO/milestones?state=all&per_page=100" \
      --jq '.[] | select(.title == "OLD TITLE") | .number')
-   gh api -X PATCH repos/OWNER/REPO/milestones/$NUM -f title="NEW TITLE"
+   [ -n "$NUM" ] && gh api -X PATCH repos/OWNER/REPO/milestones/$NUM -f title="NEW TITLE"
    ```
 3. Local mode: put each issue's body under its task in MILESTONES.md
    (implementers will get the text from there), and move any
@@ -75,15 +77,27 @@ comments. Repeat until the user approves.
 
 ## 5. Create GitHub milestone and issues
 
-GitHub mode only. Read OWNER/REPO from GITHUB.md. Create the milestone
-and keep its number:
+GitHub mode only. Read OWNER/REPO from GITHUB.md.
+
+**Reuse what already exists.** A previous attempt may have stopped part
+way. Look the milestone up by title first, and create it only if it
+isn't there:
 ```
-MS=$(gh api repos/OWNER/REPO/milestones -X POST \
+MS=$(gh api "repos/OWNER/REPO/milestones?state=all&per_page=100" \
+  --jq '.[] | select(.title == "M_: Name") | .number')
+[ -z "$MS" ] && MS=$(gh api repos/OWNER/REPO/milestones -X POST \
   -f title="M_: Name" -f description="GOAL" --jq .number)
 ```
+Then list the issues already in it:
+```
+gh api "repos/OWNER/REPO/issues?milestone=$MS&state=all&per_page=100" \
+  --jq '.[] | select(.pull_request | not) | "#\(.number) \(.title)"'
+```
+For any planned issue already there (same title), record its number in
+MILESTONES.md and don't create it again.
 
-For each issue in order, write its body to a temporary file outside the
-repo, create it, and confirm it succeeds before the next:
+For each remaining issue in order, write its body to a temporary file
+outside the repo, create it, and confirm it succeeds before the next:
 ```
 gh api repos/OWNER/REPO/issues -X POST \
   -f title="TITLE" -F body=@/path/to/body.md \
@@ -94,7 +108,8 @@ gh api repos/OWNER/REPO/issues -X POST \
 Put "Depends on: #N" in the body's Notes once the issue it depends on
 exists. Right after each issue is created, record its number in
 MILESTONES.md: `- [ ] Title (#N)`. Never write a placeholder number. If
-a command fails, stop and report the error.
+a command fails, stop and report the error; running /add-milestone
+again picks up where it stopped.
 
 For backlog issues pulled in, set the milestone and add a task line:
 ```

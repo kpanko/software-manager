@@ -32,6 +32,10 @@ live). `git log --oneline -20` is a cheap way to see recent work.
 - Issues that can run in parallel should not touch the same files.
   Mark dependencies explicitly.
 - Pull in backlog issues that belong here rather than duplicating them.
+- If VISION.md's "How to Run" is missing or TBD, make the first issue
+  establish working install, run and test commands (with a test suite,
+  even a minimal one), and include "report the commands" in its
+  acceptance criteria. Every later issue depends on it.
 
 ## Report
 

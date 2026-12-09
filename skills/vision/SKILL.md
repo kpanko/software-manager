@@ -60,7 +60,9 @@ the project without needing to ask the user basic questions.
 
 ## How to Run
 [install, run and test commands. Agents use these to verify their work.
- If not known yet, write "TBD" — the first milestone should fill it in.]
+ If not known yet, write "TBD". The planner then makes the first issue
+ set these up, the implementer reports them, and the coordinator records
+ them here.]
 
 ## Definition of Done (v1)
 [concrete description of the simplest useful version]

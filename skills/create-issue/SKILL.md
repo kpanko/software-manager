@@ -60,6 +60,10 @@ Use this when you want to capture an idea or task without implementing it immedi
    ```
    Leave out the `-F milestone=NUMBER` line for no milestone.
 
+   If you gave it a milestone, add it as a task under that milestone in
+   MILESTONES.md, `- [ ] Title (#N)`, so the coordinator picks it up,
+   and commit MILESTONES.md (`plan: add #N`).
+
 7. Output the issue URL. Issues without a milestone wait in the backlog;
    /add-milestone pulls them into a milestone when they fit, or the user
    can ask the coordinator (/start-session) to do it next.

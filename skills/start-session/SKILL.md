@@ -123,8 +123,21 @@ two). Its prompt contains only:
   with BASE; or "finish the work on this branch" (resuming)
 
 When an agent reports, remove its worktree so the branch can be checked
-out elsewhere: `git worktree remove --force WORKTREE`. Its work is
-committed, so nothing is lost. If RESULT is blocked, go to **Blockers**.
+out elsewhere. First check `git -C WORKTREE status --porcelain`:
+- Clean, or RESULT is done (its work is committed; leftovers are
+  scratch files) → `git worktree remove --force WORKTREE`.
+- RESULT is blocked and there are uncommitted changes → keep them on the
+  branch before removing the worktree, so a later round can resume:
+  ```
+  git -C WORKTREE add -A && git -C WORKTREE commit -m "wip: blocked (#N)"
+  git -C WORKTREE push -u origin HEAD   # GitHub mode
+  git worktree remove --force WORKTREE
+  ```
+  If the worktree isn't on the issue's branch yet (`git -C WORKTREE
+  branch --show-current`), create it first with `git -C WORKTREE
+  checkout -b issue-N-wip`. Never commit this to the base branch.
+
+If RESULT is blocked, go to **Blockers**.
 
 **Fix-round limit:** review findings, failing CI and failing tests after
 a merge each count as a fix round. After **two** fix rounds on one issue
@@ -151,43 +164,60 @@ No human reviews the code, so merge only when the reviewer approved
 **and** tests passed.
 
 - GitHub mode:
-  1. Check CI on the PR's latest commit. CI can report two ways, as
-     check runs (GitHub Actions and most apps) or as commit statuses
-     (some external services), so look at both:
+  1. **Same commit.** The PR's head must be the commit the reviewer
+     approved (its COMMIT line). If the head has moved, review again.
      ```
      SHA=$(gh api repos/OWNER/REPO/pulls/PR --jq .head.sha)
-     gh api repos/OWNER/REPO/commits/$SHA/check-runs \
+     ```
+  2. **CI on that commit.** CI can report three ways: GitHub Actions
+     workflow runs (created as soon as the push triggers them, before
+     their checks appear), check runs (Actions jobs and most apps), and
+     commit statuses (some external services). Look at all three:
+     ```
+     gh api "repos/OWNER/REPO/actions/runs?head_sha=$SHA&per_page=100" \
+       --jq '.workflow_runs[] | "\(.name): \(.status) \(.conclusion)"'
+     gh api "repos/OWNER/REPO/commits/$SHA/check-runs?per_page=100" \
        --jq '.check_runs[] | "\(.id) \(.name): \(.status) \(.conclusion) \(.details_url)"'
      gh api repos/OWNER/REPO/commits/$SHA/status \
        --jq '"\(.state) (\(.total_count) statuses)"'
-     gh api repos/OWNER/REPO/actions/workflows --jq .total_count
      ```
-     - **Nothing reported yet** (no check runs and 0 statuses): if the
-       repo has workflows (last command > 0), CI just hasn't started;
-       wait. If it has no workflows and earlier merged PRs never had
-       checks either, the repo has no CI; go on.
-     - **Still running** (any check run not `completed`, or status
-       `pending` with statuses > 0): wait about a minute and check
-       again. Do the waiting in one shell loop, run in the background
-       if the session doesn't allow sleeping in the foreground. After
-       30 minutes, treat it as blocked.
-     - **Failed**: any check-run conclusion other than `success`,
-       `skipped` or `neutral`, or a status of `failure`/`error`. Send
-       an implementer a fix round with the failing checks' name, id
-       and details URL. Don't read the logs yourself.
-     - **Passed**: everything completed successfully → merge.
-  2. Merge, delete the branch, and update the base branch:
+     - **Nothing reported yet** (no workflow runs, no check runs, 0
+       statuses): if the repo has workflows (`gh api
+       repos/OWNER/REPO/actions/workflows --jq .total_count` > 0) or
+       earlier merged PRs had checks, CI may not have started; wait,
+       but for at most 10 minutes. If still nothing, treat it as
+       blocked ("expected CI never reported") rather than merging. If
+       the repo has no workflows and earlier PRs never had checks, it
+       has no CI; go on.
+     - **Still running** (any workflow run or check run not
+       `completed`, or status `pending` with statuses > 0): wait about
+       a minute and check again. Do the waiting in one shell loop, run
+       in the background if the session doesn't allow sleeping in the
+       foreground. After 30 minutes, treat it as blocked.
+     - **Failed**: any workflow-run or check-run conclusion other than
+       `success`, `skipped` or `neutral`, or a status of
+       `failure`/`error`. Send an implementer a fix round with the
+       failing checks' name, id and details URL. Don't read the logs
+       yourself.
+     - **Passed**: every workflow run and check run completed
+       successfully and statuses (if any) are `success`. Check once
+       more a minute later; if nothing new appeared, merge.
+  3. Merge exactly that commit (`sha` makes GitHub refuse with a 409 if
+     the head moved in the meantime; then go back to review), delete
+     the branch, and update the base branch:
      ```
-     gh api -X PUT repos/OWNER/REPO/pulls/PR/merge -f merge_method=squash
+     gh api -X PUT repos/OWNER/REPO/pulls/PR/merge -f merge_method=squash -f sha=$SHA
      gh api -X DELETE repos/OWNER/REPO/git/refs/heads/BRANCH
      git pull
      git branch -D BRANCH 2>/dev/null || true
      ```
      (`-D` because a squash merge leaves the local branch looking
-     unmerged to git.) A 405 or 409 from the merge means it can't merge
+     unmerged to git.) A 405 from the merge means it can't merge
      cleanly: treat it as a merge conflict (below).
 - Local mode:
-  1. `git merge --no-ff BRANCH -m "merge: TITLE"`. If it conflicts,
+  1. Check `git rev-parse BRANCH` is the commit the reviewer approved
+     (its COMMIT line); if not, review again. Then
+     `git merge --no-ff BRANCH -m "merge: TITLE"`. If it conflicts,
      run `git merge --abort` right away so the base branch stays clean,
      then treat it as a merge conflict (below).
   2. Run the test command on the base branch, looking only at the exit
@@ -206,6 +236,9 @@ resolve the conflicts, then review and merge again.
 
 After each merge, update the state files yourself; agents never do:
 - MILESTONES.md: check the task off `- [x]`.
+- VISION.md: if the implementer reported HOW TO RUN commands, write them
+  into the "How to Run" section. This is the one part of VISION.md you
+  update without asking.
 - DECISIONS.md: append the implementer's DECISIONS, if any, in the
   file's format (short).
 - FOUND WORK: file each item to the backlog without a milestone. GitHub

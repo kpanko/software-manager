@@ -52,6 +52,7 @@ End with exactly this:
 
 ```
 VERDICT: approve | changes
+COMMIT: full SHA you reviewed (`git rev-parse HEAD`)
 TESTS: command run, and pass/fail counts
 FINDINGS:
 1. file:line - what is wrong and what to do instead
