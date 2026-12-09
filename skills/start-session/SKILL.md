@@ -84,6 +84,9 @@ newlines survive.
      branch) and check `git branch --no-merged BASE`. Branches marked
      awaiting review go to review (step 4); unfinished ones get an
      implementer fix round to finish them.
+   - **Kept worktree** (STATUS.md says uncommitted work was kept in a
+     worktree because saving it failed) → retry the save as in step 3
+     before resuming that issue; if it fails again, ask the user.
    - **Blocked** (`blocked` label, or STATUS.md Blockers) → list these in
      the orientation with what each needs, and ask the user for it. Once
      they answer, swap `blocked` for `backlog` (GitHub mode) and pass
@@ -129,10 +132,14 @@ out elsewhere. First check `git -C WORKTREE status --porcelain`:
 - RESULT is blocked and there are uncommitted changes → keep them on the
   branch before removing the worktree, so a later round can resume:
   ```
-  git -C WORKTREE add -A && git -C WORKTREE commit -m "wip: blocked (#N)"
-  git -C WORKTREE push -u origin HEAD   # GitHub mode
-  git worktree remove --force WORKTREE
+  git -C WORKTREE add -A \
+    && git -C WORKTREE commit -m "wip: blocked (#N)" \
+    && git -C WORKTREE push -u origin HEAD \
+    && git worktree remove --force WORKTREE
   ```
+  (Leave out the push line in local mode.) The `&&` chain matters: if
+  the commit or the push fails, the worktree is **not** removed. Then
+  keep it, note its path in STATUS.md under Blockers, and tell the user.
   If the worktree isn't on the issue's branch yet (`git -C WORKTREE
   branch --show-current`), create it first with `git -C WORKTREE
   checkout -b issue-N-wip`. Never commit this to the base branch.
@@ -149,6 +156,9 @@ round, the change goes through review again.
 
 Dispatch a `reviewer` with: mode, OWNER/REPO, base branch, branch name,
 issue number or task text, "How to Run", and the relevant decisions.
+If the implementer reported HOW TO RUN commands, pass those instead of
+VISION.md's section (it may still say TBD); do the same for later fix
+rounds of this issue.
 Never pass the implementer's summary; the reviewer should judge the
 code on its own.
 
@@ -238,7 +248,9 @@ No human reviews the code, so merge only when the reviewer approved
      `git merge --no-ff BRANCH -m "merge: TITLE"`. If it conflicts,
      run `git merge --abort` right away so the base branch stays clean,
      then treat it as a merge conflict (below).
-  2. Run the test command on the base branch, looking only at the exit
+  2. Run the test command (the implementer's HOW TO RUN one if it
+     reported any, else VISION.md's) on the base branch, looking only
+     at the exit
      status, not the output:
      `TEST_COMMAND > /dev/null 2>&1; echo "exit $?"`.
      If it fails, undo the merge with `git reset --hard ORIG_HEAD`

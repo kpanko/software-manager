@@ -32,13 +32,21 @@ goes, so this is mostly about loose ends.
      push in GitHub mode, then remove the worktree, so the next session
      can resume from the branch:
      ```
-     git -C PATH add -A && git -C PATH commit -m "wip: interrupted (#N)"
-     git -C PATH push -u origin HEAD   # GitHub mode
-     git worktree remove --force PATH
+     git -C PATH add -A \
+       && git -C PATH commit -m "wip: interrupted (#N)" \
+       && git -C PATH push -u origin HEAD \
+       && git worktree remove --force PATH
      ```
-     If it isn't on an issue branch yet, `git -C PATH checkout -b
-     issue-N-wip` first. Never commit this to the base branch. List the
-     branch in STATUS.md In Progress as unfinished.
+     (Leave out the push line in local mode.) If it isn't on an issue
+     branch yet, `git -C PATH checkout -b issue-N-wip` first. Never
+     commit this to the base branch. List the branch in STATUS.md In
+     Progress as unfinished.
+
+     If the commit or push fails, the chain stops and the worktree is
+     kept, which is what you want: nothing is lost. Record its path in
+     STATUS.md In Progress ("uncommitted work kept in worktree PATH")
+     and tell the user. The next /start-session retries the save before
+     resuming that issue.
 
    Then `git worktree prune`, and delete agent branches (`issue-*`,
    `task-*`, and `worktree-*` ones Claude Code made for agent
