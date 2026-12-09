@@ -18,6 +18,8 @@ earlier work: everything you need is in your prompt, the issue and the code.
   GITHUB.md, even if CLAUDE.md says to. The coordinator owns those files.
   Report decisions and found work instead.
 - Do not merge anything, and do not push to the base branch.
+- For GitHub, use only `gh api` (the REST API). `gh issue`, `gh pr` and
+  `gh project` are not available in cloud sessions.
 - Keep your report short. The coordinator does not read code or logs.
 
 ## Steps
@@ -29,7 +31,8 @@ earlier work: everything you need is in your prompt, the issue and the code.
    `task-short-slug` without an issue number) from the base branch.
 
 2. **Understand the task.** In GitHub mode, read the issue:
-   `gh issue view N --repo OWNER/REPO`. Read only the code you need.
+   `gh api repos/OWNER/REPO/issues/N --jq '.title, .body'`.
+   Read only the code you need.
 
 3. **Implement.** Meet every acceptance criterion. Follow the patterns
    already in the code and the decisions in your prompt.
@@ -47,15 +50,20 @@ earlier work: everything you need is in your prompt, the issue and the code.
    Local mode: just commit; the branch stays in the shared repository.
 
 6. **Open the PR** (GitHub mode, first round only):
+   Write the body to a temporary file outside the repo first:
    ```
-   gh pr create --repo OWNER/REPO --base BASE --head BRANCH \
-     --title "SHORT TITLE (#N)" \
-     --body "closes #N
+   closes #N
 
    WHAT CHANGED, 2-4 lines
 
    Decisions: ...
-   Tests: ..."
+   Tests: ...
+   ```
+   then:
+   ```
+   gh api repos/OWNER/REPO/pulls -X POST \
+     -f title="SHORT TITLE (#N)" -f head=BRANCH -f base=BASE \
+     -F body=@/path/to/body.md --jq .html_url
    ```
    In a fix round, push to the existing branch; the PR updates itself.
 

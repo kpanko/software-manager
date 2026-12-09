@@ -130,8 +130,8 @@ Then run `/vision`, then `/add-milestone` to plan the first milestone.
 
 ## GitHub integration (optional)
 
-When a project has a GitHub repo, the system can use issues and a project
-board as the task layer instead of just MILESTONES.md.
+When a project has a GitHub repo, the system can use issues, labels and
+milestones as the task layer instead of just MILESTONES.md.
 
 ### Why bother
 
@@ -139,7 +139,6 @@ board as the task layer instead of just MILESTONES.md.
   up by an agent in a future session without re-explaining what it is
 - Each issue body is the implementation plan the agent works from
 - PRs reference and close issues automatically
-- The project board gives a visual overview without opening a code editor
 
 ### Setup (once per project)
 
@@ -148,14 +147,18 @@ board as the task layer instead of just MILESTONES.md.
 /setup-github
 ```
 
-This creates the labels (`cc-generated`, `backlog`, `in-progress`, `blocked`,
-`ready-for-pr`) and a GitHub Project board, then writes the config to GITHUB.md.
+This creates the labels (`cc-generated`, `backlog`, `in-progress`,
+`blocked`) and writes the repo to GITHUB.md.
+
+All GitHub calls use `gh api` (the REST API), so the workflow runs the
+same on your machine and in a cloud session, where `gh issue`, `gh pr`
+and `gh project` are not available. There is no project board.
 
 ### How it fits the workflow
 
 ```
 /add-milestone
-  → creates a GitHub milestone and an issue per task (backlog)
+  → creates a GitHub milestone and an issue per task (labeled backlog)
 
 /start-session (coordinator)
   → labels an issue in-progress and dispatches an implementer
@@ -205,5 +208,5 @@ Things that need more user involvement:
 | `/add-milestone` | Plan the next milestone (or jot down a later idea) |
 | `/start-session` | Start the coordinator on the current milestone |
 | `/end-session` | Tidy up and save state |
-| `/setup-github` | One-time GitHub labels + project board setup |
+| `/setup-github` | One-time GitHub label setup |
 | `/create-issue` | File a task to the backlog without implementing it |

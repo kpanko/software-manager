@@ -38,28 +38,24 @@ Use this when you want to capture an idea or task without implementing it immedi
 
 4. Read GITHUB.md for the repo. If not configured, ask the user for owner/repo.
 
-5. Check which GitHub milestones exist:
+5. Check which GitHub milestones exist (use only `gh api`; `gh issue`
+   isn't available in cloud sessions):
    ```
-   gh api repos/OWNER/REPO/milestones --jq '.[].title'
+   gh api repos/OWNER/REPO/milestones --jq '.[] | "\(.number) \(.title)"'
    ```
    If milestones exist, ask the user which one this issue belongs to
    (or "none / backlog" if it's not tied to a milestone yet).
 
-6. Create the issue and immediately add it to the project board:
+6. Write the body to a temporary file outside the repo, then create the
+   issue:
    ```
-   ISSUE_URL=$(gh issue create \
-     --repo OWNER/REPO \
-     --title "TITLE" \
-     --body "BODY" \
-     --label "cc-generated,backlog" \
-     --milestone "MILESTONE TITLE")  # omit if no milestone
-
-   gh project item-add PROJECT_NUMBER \
-     --owner OWNER \
-     --url "$ISSUE_URL"
+   gh api repos/OWNER/REPO/issues -X POST \
+     -f title="TITLE" -F body=@/path/to/body.md \
+     -f "labels[]=cc-generated" -f "labels[]=backlog" \
+     -F milestone=NUMBER \
+     --jq .html_url
    ```
-   Read OWNER, REPO, and PROJECT_NUMBER from GITHUB.md. If GITHUB.md has
-   no project_number, skip the second command.
+   Leave out the `-F milestone=NUMBER` line for no milestone.
 
 7. Output the issue URL. Issues without a milestone wait in the backlog;
    /add-milestone pulls them into a milestone when they fit, or the user

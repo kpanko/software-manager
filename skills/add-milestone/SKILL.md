@@ -14,9 +14,11 @@ source code yourself.
 ## 1. Gather context
 
 Read VISION.md and MILESTONES.md. GitHub mode is on if GITHUB.md has a
-repo. In GitHub mode, list the backlog:
+repo. In GitHub mode, list the backlog (use only `gh api` here; `gh
+issue` and friends aren't available in cloud sessions):
 ```
-gh issue list --repo OWNER/REPO --label backlog --json number,title,milestone
+gh api "repos/OWNER/REPO/issues?state=open&labels=backlog&per_page=100" \
+  --jq '.[] | select(.pull_request | not) | "#\(.number) \(.title)"'
 ```
 
 ## 2. What kind of milestone?
@@ -56,29 +58,33 @@ it rather than starting over). Repeat until the user approves.
    existing roadmap entry) with goal, acceptance criteria and a task
    list without issue numbers yet. Add any LATER ideas as one-line
    roadmap entries. If inserting it before existing milestones, renumber
-   the ones after it (and rename their GitHub milestones:
-   `gh api repos/OWNER/REPO/milestones/NUM --method PATCH -f title="NEW"`).
+   the ones after it, and rename their GitHub milestones:
+   ```
+   NUM=$(gh api "repos/OWNER/REPO/milestones?state=all&per_page=100" \
+     --jq '.[] | select(.title == "OLD TITLE") | .number')
+   gh api -X PATCH repos/OWNER/REPO/milestones/$NUM -f title="NEW TITLE"
+   ```
 3. Local mode: put each issue's body under its task in MILESTONES.md
    (implementers will get the text from there), and you're done.
 
 ## 5. Create GitHub milestone and issues
 
-GitHub mode only. Read OWNER, REPO, PROJECT_NUMBER from GITHUB.md.
+GitHub mode only. Read OWNER/REPO from GITHUB.md. Create the milestone
+and keep its number:
+```
+MS=$(gh api repos/OWNER/REPO/milestones -X POST \
+  -f title="M_: Name" -f description="GOAL" --jq .number)
+```
 
+For each issue in order, write its body to a temporary file outside the
+repo, create it, and confirm it succeeds before the next:
 ```
-gh api repos/OWNER/REPO/milestones --method POST \
-  -f title="M_: Name" -f description="GOAL"
+gh api repos/OWNER/REPO/issues -X POST \
+  -f title="TITLE" -F body=@/path/to/body.md \
+  -f "labels[]=cc-generated" -f "labels[]=backlog" \
+  -F milestone=$MS --jq .number
 ```
-
-For each issue in order, run both commands and confirm they succeed
-before the next:
-```
-ISSUE_URL=$(gh issue create --repo OWNER/REPO \
-  --title "TITLE" --body "BODY" \
-  --label "cc-generated,backlog" --milestone "M_: Name")
-
-gh project item-add PROJECT_NUMBER --owner OWNER --url "$ISSUE_URL"
-```
+(`-F` sends the milestone as a number, which the API requires.)
 Put "Depends on: #N" in the body's Notes once the issue it depends on
 exists. Right after each issue is created, record its number in
 MILESTONES.md: `- [ ] Title (#N)`. Never write a placeholder number. If
@@ -86,7 +92,7 @@ a command fails, stop and report the error.
 
 For backlog issues pulled in, set the milestone and add a task line:
 ```
-gh issue edit N --repo OWNER/REPO --milestone "M_: Name"
+gh api -X PATCH repos/OWNER/REPO/issues/N -F milestone=$MS
 ```
 
 ## 6. Confirm

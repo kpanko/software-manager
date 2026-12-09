@@ -1,10 +1,11 @@
 ---
 name: setup-github
-description: One-time setup: initialize GitHub labels, a project board, and a Status field for issue tracking.
+description: One-time setup - create the GitHub labels the workflow uses and record the repo in GITHUB.md.
 ---
 
-One-time setup: initialize GitHub labels, a project board, and a Status
-field for this project. Run this once after creating the repo.
+One-time setup for GitHub mode: create the labels the workflow uses and
+record the repo. Run it once after creating the repo. Use only `gh api`
+(REST), so it works in cloud sessions too.
 
 ## Steps
 
@@ -14,40 +15,20 @@ field for this project. Run this once after creating the repo.
    ```
    Parse `owner/repo` from the URL. Confirm with the user.
 
-2. Create labels (skip any that already exist):
+2. Create the labels. A 422 error means the label already exists; that's
+   fine, go on:
    ```
-   gh label create "cc-generated"  --color "0075ca" --description "Created by automated agent"
-   gh label create "backlog"       --color "e4e669" --description "Not yet started"
-   gh label create "in-progress"   --color "0052cc" --description "Currently being worked on"
-   gh label create "blocked"       --color "d93f0b" --description "Blocked — needs input"
-   gh label create "ready-for-pr"  --color "0e8a16" --description "Implemented, PR not yet open"
-   ```
-
-3. Create a GitHub Project board and link the repo to it:
-   ```
-   gh project create --owner OWNER --title "REPO_NAME"
-   ```
-   Capture the project number from the output, then link the repo:
-   ```
-   gh project link PROJECT_NUMBER --owner OWNER --repo REPO
+   gh api repos/OWNER/REPO/labels -f name=cc-generated -f color=0075ca -f description="Created by automated agent"
+   gh api repos/OWNER/REPO/labels -f name=backlog      -f color=e4e669 -f description="Not yet started"
+   gh api repos/OWNER/REPO/labels -f name=in-progress  -f color=0052cc -f description="Being worked on"
+   gh api repos/OWNER/REPO/labels -f name=blocked      -f color=d93f0b -f description="Blocked, needs input"
    ```
 
-4. Write the config to GITHUB.md:
+3. Write the config to GITHUB.md:
    ```
-   repo:           owner/repo
-   project_number: N
+   repo: owner/repo
    ```
 
-5. Tell the user the automated setup is complete, then give these
-   instructions for the one manual step — adding a Board view grouped
-   by Milestone, which requires the GitHub web UI:
-
-   > 1. Open the project at: https://github.com/users/OWNER/projects/PROJECT_NUMBER
-   >    (or https://github.com/orgs/OWNER/projects/PROJECT_NUMBER for an org)
-   > 2. Click **+ New view** (next to the default Table view tab)
-   > 3. Select **Board**
-   > 4. Click the **Group** control and set it to **Milestone**
-   >
-   > Issues will now appear as columns per milestone. Issue labels
-   > (backlog, in-progress, blocked, ready-for-pr) are the source of
-   > truth for status — the default Status field on the board is unused.
+4. Tell the user setup is done. Status lives in the issue labels
+   (backlog, in-progress, blocked) and in GitHub milestones; there is no
+   project board.

@@ -16,7 +16,9 @@ Do not edit files; report what must change.
 1. **Get the change** in your own worktree:
    - GitHub mode: `git fetch origin BRANCH BASE` then
      `git checkout --detach origin/BRANCH`. Read the issue with
-     `gh issue view N --repo OWNER/REPO`.
+     `gh api repos/OWNER/REPO/issues/N --jq '.title, .body'`
+     (use only `gh api`; `gh issue` and `gh pr` aren't available in
+     cloud sessions).
    - Local mode: `git checkout --detach BRANCH`.
    - See the diff: `git diff BASE...HEAD` (use `origin/BASE` in GitHub mode).
 

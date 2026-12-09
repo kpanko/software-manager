@@ -9,7 +9,7 @@ its state:
 | `MILESTONES.md` | Current milestone in detail, later ones as ideas | Changes per milestone |
 | `STATUS.md` | In-progress work, next steps, blockers | Changes per session |
 | `DECISIONS.md` | Architectural decision log | Append-only |
-| `GITHUB.md` | Repo and project board config (optional) | Set once |
+| `GITHUB.md` | GitHub repo config (optional) | Set once |
 
 ## Roles
 
@@ -34,4 +34,8 @@ Do not modify VISION.md without discussing it with the user.
 
 If `GITHUB.md` is configured (run `/setup-github` once), tasks are
 GitHub issues, each implemented on its own branch and PR, reviewed by
-an agent and merged automatically when tests pass.
+an agent and merged automatically when tests pass. Status lives in
+issue labels and GitHub milestones.
+
+Use only `gh api` (the REST API) for GitHub. `gh issue`, `gh pr` and
+`gh project` are not available in cloud sessions.

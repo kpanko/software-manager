@@ -31,6 +31,37 @@ you may dispatch the implementer with model `sonnet`. Always run the
 reviewer on Opus. Dispatch implementers and reviewers with worktree
 isolation so they never share a checkout.
 
+## GitHub commands
+
+Use only `gh api` (the REST API) so this works in cloud sessions too,
+where `gh issue`, `gh pr` and `gh project` are refused. Read OWNER/REPO
+from GITHUB.md. The commands you need:
+
+```
+# list open issues with a label (the issues endpoint also returns PRs; skip them)
+gh api "repos/OWNER/REPO/issues?state=open&labels=LABEL&per_page=100" \
+  --jq '.[] | select(.pull_request | not) | "#\(.number) \(.title)"'
+
+# list open PRs
+gh api "repos/OWNER/REPO/pulls?state=open&per_page=100" \
+  --jq '.[] | "#\(.number) \(.title) [\(.head.ref)]"'
+
+# swap a label (removing a label the issue doesn't have gives a 404; ignore it)
+gh api -X DELETE repos/OWNER/REPO/issues/N/labels/OLD
+gh api repos/OWNER/REPO/issues/N/labels -f "labels[]=NEW"
+
+# comment on an issue
+gh api repos/OWNER/REPO/issues/N/comments -F body=@/path/to/comment.md
+
+# milestone number from its title
+gh api "repos/OWNER/REPO/milestones?state=all&per_page=100" \
+  --jq '.[] | select(.title == "M_: Name") | .number'
+```
+
+Write multi-line text (issue bodies, comments) to a temporary file
+outside the repo and pass it with `-F body=@file`, so quotes and
+newlines survive.
+
 ## 1. Orient
 
 1. Read VISION.md, MILESTONES.md, STATUS.md, DECISIONS.md (skip missing
@@ -39,13 +70,8 @@ isolation so they never share a checkout.
 2. Note the base branch: the branch checked out now (usually `main`).
    Make sure it is clean and up to date (`git status`, `git pull` in
    GitHub mode).
-3. GitHub mode:
-   ```
-   gh issue list --repo OWNER/REPO --label in-progress --json number,title
-   gh issue list --repo OWNER/REPO --label blocked --json number,title
-   gh pr list --repo OWNER/REPO --state open --json number,title,headRefName
-   ```
-   Open PRs from an earlier session go straight to review (step 4).
+3. GitHub mode: list issues labeled `in-progress` and `blocked`, and
+   open PRs (see GitHub commands). Open PRs from an earlier session go straight to review (step 4).
 4. Print a short orientation (3-5 sentences): the active milestone, where
    things stand, blockers.
 5. If no milestone is `in-progress` with issues planned, say so and run
@@ -64,10 +90,7 @@ Take the next unchecked task(s) of the current milestone, respecting
 independent and touch different parts of the code. One at a time is the
 default; if the user mentions usage limits, stay at one.
 
-Claim each (GitHub mode):
-```
-gh issue edit N --repo OWNER/REPO --remove-label backlog --add-label in-progress
-```
+Claim each (GitHub mode): swap its `backlog` label for `in-progress`.
 
 ## 3. Implement
 
@@ -102,12 +125,27 @@ code on its own.
 No human reviews the code, so merge only when the reviewer approved
 **and** tests passed.
 
-- GitHub mode: if the repo has CI, wait for it:
-  `gh pr checks PR --repo OWNER/REPO --watch`. Then
-  ```
-  gh pr merge PR --repo OWNER/REPO --squash --delete-branch
-  git pull
-  ```
+- GitHub mode:
+  1. Check CI on the PR's latest commit:
+     ```
+     SHA=$(gh api repos/OWNER/REPO/pulls/PR --jq .head.sha)
+     gh api repos/OWNER/REPO/commits/$SHA/check-runs \
+       --jq '.check_runs[] | "\(.name): \(.status) \(.conclusion)"'
+     ```
+     No check runs means no CI; go on. If any are not `completed`,
+     wait about a minute and check again (in one shell loop, run in the
+     background if the session doesn't allow sleeping in the
+     foreground). After 30 minutes, treat it as blocked. Any conclusion
+     other than `success`, `skipped` or `neutral` counts as a failing
+     test: send it back to an implementer as a fix round.
+  2. Merge, delete the branch, and update the base branch:
+     ```
+     gh api -X PUT repos/OWNER/REPO/pulls/PR/merge -f merge_method=squash
+     gh api -X DELETE repos/OWNER/REPO/git/refs/heads/BRANCH
+     git pull
+     ```
+     A 405 or 409 from the merge means it can't merge cleanly; treat it
+     as a merge conflict (below).
 - Local mode:
   ```
   git merge --no-ff BRANCH -m "merge: TITLE"
@@ -126,14 +164,18 @@ After each merge, update the state files yourself; agents never do:
 - DECISIONS.md: append the implementer's DECISIONS, if any, in the
   file's format (short).
 - FOUND WORK: file each item to the backlog without a milestone. GitHub
-  mode: `gh issue create --label cc-generated,backlog` with a short body
-  (what was noticed, where, why it matters) and add it to the project
-  board as /create-issue does. Local mode: add it under "Unscheduled"
+  mode: create an issue with no milestone and a short body (what was
+  noticed, where, why it matters):
+  ```
+  gh api repos/OWNER/REPO/issues -f title="TITLE" -F body=@/path/to/body.md \
+    -f "labels[]=cc-generated" -f "labels[]=backlog" --jq .number
+  ```
+  Local mode: add it under "Unscheduled"
   in MILESTONES.md. Don't stop to ask; the user sees these at the
   checkpoint.
 - STATUS.md: In Progress, Recently Completed, Next Up, Last updated.
-- GitHub mode: `gh issue edit N --remove-label in-progress` (the merge
-  closes the issue).
+- GitHub mode: remove the `in-progress` label (the merge closes the
+  issue through "closes #N").
 
 Commit only the state files to the base branch (`chore: update project
 state`) and push in GitHub mode. Then go back to step 2.
@@ -143,11 +185,8 @@ state`) and push in GitHub mode. Then go back to step 2.
 When every task in the milestone is checked off:
 1. Mark the milestone `done` in MILESTONES.md. GitHub mode: close the
    GitHub milestone:
-   ```
-   MILESTONE_NUM=$(gh api repos/OWNER/REPO/milestones \
-     --jq '.[] | select(.title == "MILESTONE TITLE") | .number')
-   gh api repos/OWNER/REPO/milestones/$MILESTONE_NUM --method PATCH -f state=closed
-   ```
+   `gh api -X PATCH repos/OWNER/REPO/milestones/NUM -f state=closed`
+   (look NUM up from the title; see GitHub commands).
 2. Tell the user, briefly:
    - What they can now do with the app, and exactly how to try it
      (commands from "How to Run")
@@ -162,7 +201,7 @@ When every task in the milestone is checked off:
 
 If an agent is blocked, or review fails twice:
 - Add it to STATUS.md under Blockers.
-- GitHub mode: label the issue `blocked` (remove `in-progress`) and
+- GitHub mode: swap the issue's `in-progress` label for `blocked` and
   comment what is needed.
 - Continue with other independent issues if there are any; otherwise
   stop and tell the user plainly what you need from them.

@@ -13,9 +13,14 @@ goes, so this is mostly about loose ends.
 2. **Unfinished issues.** For each issue that was started but not merged:
    - Work is on a branch or open PR → leave it; the next /start-session
      will pick it up from review. GitHub mode: keep the `in-progress`
-     label and add a short comment on where it stands.
-   - Abandoned or deferred → GitHub mode:
-     `gh issue edit N --repo OWNER/REPO --remove-label in-progress --add-label backlog`
+     label and add a short comment on where it stands:
+     `gh api repos/OWNER/REPO/issues/N/comments -F body=@/path/to/comment.md`
+   - Abandoned or deferred → GitHub mode: swap `in-progress` for
+     `backlog` (a 404 on the delete just means the label wasn't there):
+     ```
+     gh api -X DELETE repos/OWNER/REPO/issues/N/labels/in-progress
+     gh api repos/OWNER/REPO/issues/N/labels -f "labels[]=backlog"
+     ```
 
 3. **Worktrees.** Run `git worktree list` and remove any agent worktrees
    left behind (`git worktree remove --force PATH`), then
