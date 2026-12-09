@@ -199,9 +199,27 @@ No human reviews the code, so merge only when the reviewer approved
        `failure`/`error`. Send an implementer a fix round with the
        failing checks' name, id and details URL. Don't read the logs
        yourself.
+     - **Expected but missing**: work out which checks should report,
+       then wait for any that haven't (at most 10 minutes, then treat
+       it as blocked: "expected check NAME never reported"). Expected
+       checks are the branch protection's required checks plus every
+       check and status name on the base branch's latest commit
+       (which earlier merges ran):
+       ```
+       gh api repos/OWNER/REPO/branches/BASE/protection/required_status_checks \
+         --jq '.contexts[]' 2>/dev/null   # 404 = no protection; fine
+       BSHA=$(gh api repos/OWNER/REPO/commits/BASE --jq .sha)
+       gh api "repos/OWNER/REPO/commits/$BSHA/check-runs?per_page=100" --jq '.check_runs[].name'
+       gh api repos/OWNER/REPO/commits/$BSHA/status --jq '.statuses[].context'
+       ```
+       Compare these names with the check-run names and status
+       contexts on `$SHA` (`--jq '.statuses[].context'` on its status).
+       A check that only runs on pushes to BASE (a deploy, say) may
+       never run on a PR; if one is missing for that reason, say so in
+       STATUS.md and go on rather than blocking forever.
      - **Passed**: every workflow run and check run completed
-       successfully and statuses (if any) are `success`. Check once
-       more a minute later; if nothing new appeared, merge.
+       successfully, statuses (if any) are `success`, and every
+       expected check has reported. Then merge.
   3. Merge exactly that commit (`sha` makes GitHub refuse with a 409 if
      the head moved in the meantime; then go back to review), delete
      the branch, and update the base branch:
