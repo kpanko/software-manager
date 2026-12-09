@@ -1,6 +1,8 @@
 {
   "name": "software-manager",
-  "owner": { "name": "Kevin Panko" },
+  "owner": {
+    "name": "Kevin Panko"
+  },
   "plugins": [
     {
       "name": "software-manager",
@@ -8,7 +10,7 @@
         "source": "github",
         "repo": "kpanko/software-manager"
       },
-      "description": "Session-based project management workflow for Claude Code."
+      "description": "Coordinator-and-agents project management workflow for Claude Code."
     }
   ]
 }

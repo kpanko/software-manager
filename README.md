@@ -9,42 +9,62 @@ Keeps context alive across sessions and supports autonomous execution.
 
 Claude Code is great at one task at a time but loses the plot on bigger
 projects. This system gives it the structure to manage a full project:
-vision, milestones, session state, and a manager agent that coordinates
-implementation on your behalf.
+a vision, milestones, saved state, and a coordinator that hands small,
+well-defined jobs to agents.
 
 ---
 
-## Two modes
-
-### Autonomous (hands-off)
-You have a conversation, approve a plan, then walk away.
+## How it works
 
 ```
-/vision      → guided conversation → writes VISION.md → you approve it
-/kickoff     → reads VISION.md → drafts architecture plan → YOU APPROVE
-             → autonomous loop: plan → implement → review → checkpoint
-             → pauses at each milestone for a quick "continue?" from you
+/vision          → guided conversation → VISION.md
+/add-milestone   → planner agent drafts the NEXT milestone → you approve
+/start-session   → the coordinator works through the milestone:
+                     implementer → reviewer → merge → record → repeat
+                   then stops at the milestone checkpoint:
+                     you try the app → your feedback plans the next one
+/end-session     → tidy up and save state
 ```
 
-**The key approval gate:** After `/kickoff` drafts the milestone plan but
-before any code is written, you review it. This is where you catch
-"that's not what I meant" — not after a week of wrong code.
+### Plan as you go
 
-**Milestone checkpoints:** At the end of each milestone, the manager
-reports what was built and asks if you want to continue. You're not
-watching every file get written, just reviewing phase outputs.
+Only the next milestone is planned in detail. Later milestones stay as
+one-line ideas, because what's needed becomes clear as you use what's
+been built. The milestone checkpoint, where you try the app and say
+what's wrong or missing, is your main input.
 
-### Hands-on (session-by-session)
-For when you're actively involved and want finer control.
+### Small jobs, small contexts
 
-```
-/start-session   → reads all docs, orients you, asks what to focus on
-/end-session     → saves state: what's done, what's next, blockers
-/add-milestone   → inserts a new milestone and creates its GitHub issues
-```
+The main session is the **coordinator**. It never reads code. It reads
+only the state files and short reports, so it can run a long session
+cheaply. Real work goes to agents, each with one job and a fresh context
+that ends when the job does:
 
-You can mix modes: start with `/kickoff` for the first few milestones,
-then switch to hands-on when you want to steer more carefully.
+| Agent | Job |
+|---|---|
+| `implementer` | One issue → own branch and worktree → tests → PR |
+| `reviewer` | Reviews one change with fresh eyes, runs tests, approves or lists required changes |
+| `planner` | Turns the vision, your feedback and the backlog into the next milestone's issues |
+
+All three run on Opus. The coordinator may use Sonnet for clearly
+mechanical issues. At most two implementers run at once, and only on
+independent issues. Running in parallel finishes sooner but costs the
+same quota, so one at a time is the default.
+
+### No human code review
+
+The agent reviewer is the gate. A change merges only when the reviewer
+approves and the tests (and CI, if any) pass. Implementers must add
+tests for each acceptance criterion, and the reviewer checks that the
+tests exercise them. After two failed fix rounds, an issue is marked
+blocked and the coordinator asks you.
+
+### Only the coordinator writes state
+
+Agents never edit VISION.md, MILESTONES.md, STATUS.md or DECISIONS.md.
+They report decisions, newly found work and blockers, and the
+coordinator records them. This keeps parallel branches free of merge
+conflicts. Found work goes to the backlog for the next planning round.
 
 ---
 
@@ -75,6 +95,13 @@ lets you pick up exactly where you left off after any gap.
 
 Restart Claude Code if the new skills don't appear in the `/` menu.
 
+#### Upgrading from 0.1
+
+`/kickoff` is gone: plan with `/add-milestone` and build with
+`/start-session`. In existing projects, update CLAUDE.md with the
+"Roles" section from `skills/setup-project/templates/project-CLAUDE.md`,
+so agents know not to edit the state files.
+
 #### Migrating from the old install.sh
 
 If you previously installed via `install.sh`, remove the leftover
@@ -97,14 +124,14 @@ This copies the scaffolding files (`VISION.md`, `MILESTONES.md`,
 and sets up `CLAUDE.md`. Re-running it is safe — existing files are
 never overwritten.
 
-Then run `/vision`.
+Then run `/vision`, then `/add-milestone` to plan the first milestone.
 
 ---
 
 ## GitHub integration (optional)
 
-When a project has a GitHub repo, the system can use issues and a project
-board as the task layer instead of just MILESTONES.md.
+When a project has a GitHub repo, the system can use issues, labels and
+milestones as the task layer instead of just MILESTONES.md.
 
 ### Why bother
 
@@ -112,7 +139,6 @@ board as the task layer instead of just MILESTONES.md.
   up by an agent in a future session without re-explaining what it is
 - Each issue body is the implementation plan the agent works from
 - PRs reference and close issues automatically
-- The project board gives a visual overview without opening a code editor
 
 ### Setup (once per project)
 
@@ -121,37 +147,41 @@ board as the task layer instead of just MILESTONES.md.
 /setup-github
 ```
 
-This creates the labels (`cc-generated`, `backlog`, `in-progress`, `blocked`,
-`ready-for-pr`) and a GitHub Project board, then writes the config to GITHUB.md.
+This creates the labels (`cc-generated`, `backlog`, `in-progress`,
+`blocked`) and writes the repo to GITHUB.md.
+
+All GitHub calls use `gh api` (the REST API), so the workflow runs the
+same on your machine and in a cloud session, where `gh issue`, `gh pr`
+and `gh project` are not available. There is no project board.
 
 ### How it fits the workflow
 
 ```
-/kickoff (phase 1 approval)
-  → creates GitHub issues for every planned task
-  → adds them all to the project board as backlog
+/add-milestone
+  → creates a GitHub milestone and an issue per task (labeled backlog)
 
-/kickoff (phase 2 execution)
-  → moves issues to in-progress as work begins
-  → agents open PRs with "closes #N" in the body
-  → issues auto-close when PRs merge
+/start-session (coordinator)
+  → labels an issue in-progress and dispatches an implementer
+  → the implementer opens a PR with "closes #N"
+  → the reviewer approves, CI passes, and the coordinator squash-merges
+  → found work becomes new backlog issues
 
 /create-issue
   → file a task to the backlog without implementing it now
-  → use this when you think of something mid-session you don't want to lose
 ```
 
 ### Without GitHub
 
-Everything still works — `/kickoff` just tracks state in MILESTONES.md and
-STATUS.md instead. GitHub integration is purely additive.
+Everything still works. Tasks live in MILESTONES.md, agents work on
+local branches, and the coordinator merges them locally. Found work
+goes under "Unscheduled" in MILESTONES.md.
 
 ---
 
 ## Realistic expectations
 
 The quality of the output depends on the quality of VISION.md. A vague
-vision produces a plausible-sounding architecture plan that may not match
+vision produces a plausible-sounding plan that may not match
 what you actually wanted. The `/vision` command is designed to pull out
 enough detail to avoid this — but the more specific you are in that
 conversation, the better.
@@ -175,9 +205,8 @@ Things that need more user involvement:
 |---------|-------------|
 | `/setup-project` | Starting a new managed project — copies scaffolding templates into the current directory |
 | `/vision` | Starting a new project — generates VISION.md |
-| `/kickoff` | Ready to build — plans and executes autonomously |
-| `/start-session` | Beginning a hands-on session |
-| `/end-session` | Ending a hands-on session |
-| `/add-milestone` | Insert a new milestone at any position mid-project |
-| `/setup-github` | One-time GitHub labels + project board setup |
+| `/add-milestone` | Plan the next milestone (or jot down a later idea) |
+| `/start-session` | Start the coordinator on the current milestone |
+| `/end-session` | Tidy up and save state |
+| `/setup-github` | One-time GitHub label setup |
 | `/create-issue` | File a task to the backlog without implementing it |

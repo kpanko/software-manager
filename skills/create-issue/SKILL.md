@@ -36,30 +36,34 @@ Use this when you want to capture an idea or task without implementing it immedi
 3. Show the draft to the user. Ask: "Does this look right?"
    Revise until approved.
 
-4. Read GITHUB.md for the repo. If not configured, ask the user for owner/repo.
+4. Read GITHUB.md for the repo. If it isn't configured (local mode), add
+   the task under "Unscheduled" in MILESTONES.md instead, with its body
+   indented under it, then stop: tell the user it will be considered
+   when /add-milestone plans the next milestone.
 
-5. Check which GitHub milestones exist:
+5. Check which GitHub milestones exist (use only `gh api`; `gh issue`
+   isn't available in cloud sessions):
    ```
-   gh api repos/OWNER/REPO/milestones --jq '.[].title'
+   gh api repos/OWNER/REPO/milestones --jq '.[] | "\(.number) \(.title)"'
    ```
    If milestones exist, ask the user which one this issue belongs to
    (or "none / backlog" if it's not tied to a milestone yet).
 
-6. Create the issue and immediately add it to the project board:
+6. Write the body to a temporary file outside the repo, then create the
+   issue:
    ```
-   ISSUE_URL=$(gh issue create \
-     --repo OWNER/REPO \
-     --title "TITLE" \
-     --body "BODY" \
-     --label "cc-generated,backlog" \
-     --milestone "MILESTONE TITLE")  # omit if no milestone
-
-   gh project item-add PROJECT_NUMBER \
-     --owner OWNER \
-     --url "$ISSUE_URL"
+   gh api repos/OWNER/REPO/issues -X POST \
+     -f title="TITLE" -F body=@/path/to/body.md \
+     -f "labels[]=cc-generated" -f "labels[]=backlog" \
+     -F milestone=NUMBER \
+     --jq .html_url
    ```
-   Read OWNER, REPO, and PROJECT_NUMBER from GITHUB.md. If GITHUB.md has
-   no project_number, skip the second command.
+   Leave out the `-F milestone=NUMBER` line for no milestone.
 
-7. Output the issue URL. Tell the user they can pick it up later with /kickoff
-   or implement it now by referencing the issue number.
+   If you gave it a milestone, add it as a task under that milestone in
+   MILESTONES.md, `- [ ] Title (#N)`, so the coordinator picks it up,
+   and commit MILESTONES.md (`plan: add #N`).
+
+7. Output the issue URL. Issues without a milestone wait in the backlog;
+   /add-milestone pulls them into a milestone when they fit, or the user
+   can ask the coordinator (/start-session) to do it next.

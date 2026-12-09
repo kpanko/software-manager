@@ -31,7 +31,9 @@ the project without needing to ask the user basic questions.
 2. Present it to the user. Ask: "Does this capture it? Anything wrong or missing?"
 3. Revise until the user approves.
 4. Write the approved content to VISION.md in the project root.
-5. Tell the user to run /kickoff when ready to begin planning and execution.
+5. Tell the user to run /add-milestone to plan the first milestone, then
+   /start-session to build it. Only the first milestone gets planned in
+   detail; the rest follow as they learn what's needed.
 
 ## VISION.md format
 ```
@@ -54,7 +56,13 @@ the project without needing to ask the user basic questions.
 
 ## Architecture Overview
 [high-level description of major components and how they fit together.
- If unknown, write "TBD — to be determined during /kickoff planning."]
+ If unknown, write "TBD — to be decided while planning the first milestone."]
+
+## How to Run
+[install, run and test commands. Agents use these to verify their work.
+ If not known yet, write "TBD". The planner then makes the first issue
+ set these up, the implementer reports them, and the coordinator records
+ them here.]
 
 ## Definition of Done (v1)
 [concrete description of the simplest useful version]
